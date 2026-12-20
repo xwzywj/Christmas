@@ -398,6 +398,298 @@
       line-height: 1.6;
       color: #64778b;
     }
+    /* ---------- 圣诞袜礼包 ---------- */
+    #stocking-gift {
+      position: fixed;
+      inset: 0;
+      z-index: 240;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(255, 206, 98, 0.19), transparent 29%),
+        radial-gradient(circle at 50% 52%, rgba(198, 28, 48, 0.2), transparent 42%),
+        rgba(3, 9, 16, 0.76);
+      backdrop-filter: blur(7px) saturate(1.12);
+      -webkit-backdrop-filter: blur(7px) saturate(1.12);
+      transition: opacity 0.34s ease, visibility 0.34s;
+    }
+    #stocking-gift.show {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    .gift-scene {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      transform: translateY(-1.5vh);
+    }
+    .gift-scene::before {
+      content: "";
+      position: absolute;
+      top: 4%;
+      left: 50%;
+      width: min(78vw, 520px);
+      aspect-ratio: 1;
+      border-radius: 50%;
+      transform: translate(-50%, 0);
+      background:
+        radial-gradient(circle, rgba(255, 222, 128, 0.32) 0%, rgba(255, 113, 92, 0.14) 34%, transparent 68%);
+      filter: blur(4px);
+      pointer-events: none;
+      animation: giftHalo 2.4s ease-in-out infinite;
+    }
+    .stocking-button {
+      position: relative;
+      z-index: 1;
+      width: clamp(195px, min(62vw, 42vh), 330px);
+      aspect-ratio: 360 / 430;
+      padding: 0;
+      border: 0;
+      border-radius: 80px;
+      background: transparent;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      filter: drop-shadow(0 24px 28px rgba(0, 0, 0, 0.42)) drop-shadow(0 0 24px rgba(255, 213, 112, 0.17));
+      animation: stockingPop 0.92s cubic-bezier(0.16, 1, 0.3, 1) both;
+      outline: none;
+    }
+    .stocking-button:focus-visible {
+      outline: 3px solid #ffe187;
+      outline-offset: 10px;
+    }
+    .stocking-button:disabled { cursor: default; }
+    .stocking-shell {
+      display: block;
+      width: 100%;
+      height: 100%;
+      transform-origin: 50% 80%;
+      animation: stockingBreathe 2.7s ease-in-out 0.95s infinite;
+      transition: transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .stocking-button:hover .stocking-shell { transform: scale(1.045) rotate(2deg); }
+    .stocking-shell svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+    .gift-copy {
+      position: relative;
+      z-index: 2;
+      margin-top: -8px;
+      text-align: center;
+      text-shadow: 0 3px 18px rgba(0, 0, 0, 0.55);
+      animation: giftCopyIn 0.7s 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+    .gift-title {
+      margin: 0 0 12px;
+      color: #fff4d5;
+      font-size: clamp(1.12rem, 2.8vw, 1.42rem);
+      font-weight: 700;
+      letter-spacing: 0.12em;
+    }
+    .gift-action {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      margin: 0;
+      padding: 10px 21px;
+      border: 1px solid rgba(255, 226, 150, 0.52);
+      border-radius: 999px;
+      color: #ffe69f;
+      background: linear-gradient(135deg, rgba(180, 25, 45, 0.82), rgba(91, 18, 32, 0.86));
+      box-shadow: 0 8px 28px rgba(108, 10, 25, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.17);
+      font-size: clamp(0.86rem, 2.2vw, 1rem);
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      animation: giftActionPulse 1.55s ease-in-out 1.25s infinite;
+    }
+    .gift-action::after {
+      content: "→";
+      font-size: 1.05em;
+      transition: transform 0.22s ease;
+    }
+    .stocking-button:hover + .gift-copy .gift-action::after { transform: translateX(4px); }
+    #stocking-gift.opened .stocking-button {
+      animation: stockingBurst 0.68s cubic-bezier(0.3, 0, 0.2, 1) both;
+      pointer-events: none;
+    }
+    #stocking-gift.opened .stocking-shell { animation: none; }
+    #stocking-gift.opened .gift-copy {
+      animation: giftCopyAway 0.3s ease forwards;
+    }
+
+    /* ---------- 礼包彩屑与“圣诞快乐”飘字 ---------- */
+    #celebration-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 250;
+      width: 100vw !important;
+      height: 100vh !important;
+      pointer-events: none;
+    }
+    #christmas-flyby {
+      position: fixed;
+      inset: 0;
+      z-index: 260;
+      overflow: hidden;
+      pointer-events: none;
+      opacity: 0;
+    }
+    #christmas-flyby.playing { opacity: 1; }
+    .flyby-main,
+    .flyby-sub {
+      position: absolute;
+      left: 0;
+      width: max-content;
+      white-space: nowrap;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+    .flyby-main {
+      top: clamp(150px, 33vh, 330px);
+      opacity: 0;
+    }
+    .flyby-main span {
+      display: block;
+      font-family: "STKaiti", "KaiTi", "Microsoft YaHei", "PingFang SC", serif;
+      font-size: clamp(4.1rem, 13vw, 11.2rem);
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: 0.08em;
+      padding: 0.08em 0.06em 0.1em;
+      color: #ffd866;
+      background: linear-gradient(180deg, #fffbd9 2%, #ffe37d 31%, #ffc13c 56%, #fff2a6 78%, #e9991c 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+      -webkit-text-stroke: clamp(1px, 0.17vw, 3px) rgba(130, 20, 32, 0.94);
+      filter:
+        drop-shadow(0 0 14px rgba(255, 207, 91, 0.72))
+        drop-shadow(0 9px 2px rgba(70, 8, 18, 0.62));
+      paint-order: stroke fill;
+    }
+    .flyby-sub {
+      top: clamp(270px, 57vh, 620px);
+      opacity: 0;
+    }
+    .flyby-sub span {
+      display: block;
+      padding: 0.12em 0.25em;
+      color: #fffaf0;
+      font-family: Georgia, "Times New Roman", "Songti SC", serif;
+      font-size: clamp(1.45rem, 4.2vw, 3.9rem);
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: 0.16em;
+      text-shadow:
+        0 2px 0 rgba(128, 17, 30, 0.98),
+        2px 0 0 rgba(128, 17, 30, 0.56),
+        -2px 0 0 rgba(128, 17, 30, 0.56),
+        0 -2px 0 rgba(128, 17, 30, 0.56),
+        0 0 22px rgba(255, 205, 108, 0.62),
+        0 8px 20px rgba(0, 0, 0, 0.45);
+    }
+    #christmas-flyby.playing .flyby-main {
+      animation: flyAcross 5.15s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+    }
+    #christmas-flyby.playing .flyby-sub {
+      animation: flyBackAcross 5.55s 0.42s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+    }
+    .flyby-spark {
+      position: absolute;
+      color: #ffe188;
+      opacity: 0;
+      text-shadow: 0 0 14px rgba(255, 213, 103, 0.9), 0 0 30px rgba(255, 157, 75, 0.65);
+      will-change: transform, opacity;
+    }
+    .flyby-spark.s1 { left: 15%; top: 24%; font-size: clamp(22px, 4vw, 52px); --drift: 42px; }
+    .flyby-spark.s2 { left: 77%; top: 22%; font-size: clamp(18px, 3vw, 40px); --drift: -55px; }
+    .flyby-spark.s3 { left: 26%; top: 68%; font-size: clamp(18px, 3vw, 42px); --drift: 64px; }
+    .flyby-spark.s4 { left: 84%; top: 69%; font-size: clamp(24px, 4.6vw, 58px); --drift: -45px; }
+    .flyby-spark.s5 { left: 57%; top: 16%; font-size: clamp(15px, 2.4vw, 32px); --drift: 36px; }
+    .flyby-spark.s6 { left: 8%; top: 56%; font-size: clamp(14px, 2.2vw, 28px); --drift: 52px; }
+    #christmas-flyby.playing .flyby-spark {
+      animation: flybyTwinkle 1.65s ease-in-out var(--delay) infinite;
+    }
+    .flyby-spark.s1 { --delay: 0.12s; }
+    .flyby-spark.s2 { --delay: 0.46s; }
+    .flyby-spark.s3 { --delay: 0.74s; }
+    .flyby-spark.s4 { --delay: 0.28s; }
+    .flyby-spark.s5 { --delay: 0.9s; }
+    .flyby-spark.s6 { --delay: 0.58s; }
+
+    @keyframes giftHalo {
+      0%, 100% { transform: translate(-50%, 0) scale(0.94); opacity: 0.72; }
+      50% { transform: translate(-50%, 0) scale(1.08); opacity: 1; }
+    }
+    @keyframes stockingPop {
+      0% { opacity: 0; transform: translateY(90px) scale(0.28) rotate(-13deg); }
+      52% { opacity: 1; transform: translateY(-16px) scale(1.1) rotate(4deg); }
+      74% { transform: translateY(5px) scale(0.965) rotate(-2deg); }
+      100% { opacity: 1; transform: translateY(0) scale(1) rotate(0); }
+    }
+    @keyframes stockingBreathe {
+      0%, 100% { transform: rotate(-1.8deg) scale(1); }
+      50% { transform: rotate(1.8deg) scale(1.035); }
+    }
+    @keyframes giftCopyIn {
+      from { opacity: 0; transform: translateY(15px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes giftActionPulse {
+      0%, 100% { transform: translateY(0) scale(1); box-shadow: 0 8px 28px rgba(108, 10, 25, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.17); }
+      50% { transform: translateY(-3px) scale(1.035); box-shadow: 0 12px 34px rgba(129, 17, 33, 0.48), 0 0 24px rgba(255, 204, 102, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.2); }
+    }
+    @keyframes stockingBurst {
+      0% { transform: scale(1) rotate(0); opacity: 1; }
+      20% { transform: scale(0.9, 1.08) rotate(-7deg); }
+      42% { transform: scale(1.18, 0.91) rotate(6deg); }
+      68% { transform: translateY(-22px) scale(1.16) rotate(-8deg); opacity: 1; }
+      100% { transform: translateY(-100px) scale(0.28) rotate(17deg); opacity: 0; }
+    }
+    @keyframes giftCopyAway {
+      to { opacity: 0; transform: translateY(14px) scale(0.96); }
+    }
+    @keyframes flyAcross {
+      0% { transform: translate3d(-128vw, 54px, 0) rotate(-8deg) scale(0.82); opacity: 0; }
+      9% { opacity: 1; }
+      28% { transform: translate3d(-13vw, 4px, 0) rotate(-5.5deg) scale(1); }
+      52% { transform: translate3d(27vw, -12px, 0) rotate(-4.2deg) scale(1.02); }
+      78% { transform: translate3d(69vw, 8px, 0) rotate(-3.2deg) scale(1.03); opacity: 1; }
+      100% { transform: translate3d(128vw, -26px, 0) rotate(-2.5deg) scale(1.06); opacity: 0; }
+    }
+    @keyframes flyBackAcross {
+      0% { transform: translate3d(112vw, 0, 0) rotate(1.5deg); opacity: 0; }
+      10% { opacity: 1; }
+      30% { transform: translate3d(63vw, -8px, 0) rotate(1deg); }
+      55% { transform: translate3d(18vw, 6px, 0) rotate(-1deg); }
+      82% { transform: translate3d(-34vw, -4px, 0) rotate(-1.5deg); opacity: 1; }
+      100% { transform: translate3d(-78vw, 10px, 0) rotate(-2deg); opacity: 0; }
+    }
+    @keyframes flybyTwinkle {
+      0%, 100% { opacity: 0; transform: translate3d(0, 18px, 0) scale(0.35) rotate(0); }
+      38% { opacity: 1; transform: translate3d(calc(var(--drift) * 0.45), -12px, 0) scale(1.2) rotate(55deg); }
+      72% { opacity: 0.82; transform: translate3d(var(--drift), 8px, 0) scale(0.82) rotate(110deg); }
+    }
+    @media (max-width: 640px) {
+      .gift-scene { transform: translateY(-2vh); }
+      .gift-title { margin-bottom: 9px; letter-spacing: 0.08em; }
+      .gift-action { padding: 9px 17px; }
+      .flyby-main { top: 31vh; }
+      .flyby-sub { top: 53vh; }
+    }
+    @media (max-height: 620px) {
+      .gift-scene { transform: translateY(-2vh) scale(0.88); }
+      .flyby-main { top: 28vh; }
+      .flyby-sub { top: 58vh; }
+    }
   </style>
 </head>
 <body>
@@ -423,6 +715,128 @@
     🖱️ 拖动旋转 · 滚轮缩放 &nbsp;|&nbsp; 📱 单指旋转 · 双指缩放
   </div>
   <div id="click-tip">点击任意文字可放大查看，再点空白处收回</div>
+
+  <canvas id="celebration-canvas" aria-hidden="true"></canvas>
+
+  <div id="stocking-gift" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="giftTitle">
+    <div class="gift-scene">
+      <button id="stockingButton" class="stocking-button" type="button" aria-label="打开圣诞袜礼包" aria-expanded="false">
+        <span class="stocking-shell" aria-hidden="true">
+          <svg viewBox="0 0 360 430" role="img" aria-hidden="true">
+            <defs>
+              <linearGradient id="stockingRed" x1="0" y1="0" x2="0.9" y2="1">
+                <stop offset="0" stop-color="#ff7378"/>
+                <stop offset="0.38" stop-color="#e42d45"/>
+                <stop offset="0.76" stop-color="#bd1732"/>
+                <stop offset="1" stop-color="#8c1028"/>
+              </linearGradient>
+              <linearGradient id="stockingCuff" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" stop-color="#fffef8"/>
+                <stop offset="0.5" stop-color="#f9efd9"/>
+                <stop offset="1" stop-color="#ead8b9"/>
+              </linearGradient>
+              <linearGradient id="stockingGold" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#fff8b8"/>
+                <stop offset="0.48" stop-color="#ffd45c"/>
+                <stop offset="1" stop-color="#e99820"/>
+              </linearGradient>
+              <linearGradient id="stockingGreen" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#65d286"/>
+                <stop offset="1" stop-color="#087447"/>
+              </linearGradient>
+              <clipPath id="stockingClip">
+                <path d="M116 137 C126 188 123 228 101 267 C72 312 82 354 128 373 C182 396 261 379 295 343 C319 317 310 278 272 260 C245 248 226 252 210 233 C194 213 199 177 217 137 Z"/>
+              </clipPath>
+              <clipPath id="cuffClip">
+                <rect x="90" y="66" width="164" height="96" rx="40"/>
+              </clipPath>
+            </defs>
+
+            <ellipse cx="183" cy="397" rx="108" ry="16" fill="#02060c" opacity="0.48"/>
+
+            <path d="M226 83 C238 44 270 29 292 45 C316 63 299 101 268 109" fill="none" stroke="url(#stockingGold)" stroke-width="11" stroke-linecap="round"/>
+            <path d="M226 83 C238 44 270 29 292 45 C316 63 299 101 268 109" fill="none" stroke="#fff2b5" stroke-width="3.5" stroke-linecap="round" opacity="0.72"/>
+
+            <path d="M116 137 C126 188 123 228 101 267 C72 312 82 354 128 373 C182 396 261 379 295 343 C319 317 310 278 272 260 C245 248 226 252 210 233 C194 213 199 177 217 137 Z" fill="url(#stockingRed)"/>
+
+            <g clip-path="url(#stockingClip)">
+              <ellipse cx="103" cy="346" rx="48" ry="54" fill="#7d0d22" opacity="0.42"/>
+              <ellipse cx="274" cy="331" rx="61" ry="48" fill="#9b0f27" opacity="0.48"/>
+              <path d="M133 177 C142 218 135 258 111 293" fill="none" stroke="#ff9ca0" stroke-width="11" stroke-linecap="round" opacity="0.2"/>
+              <path d="M129 151 C136 202 130 239 109 277" fill="none" stroke="url(#stockingGold)" stroke-width="5" stroke-linecap="round" opacity="0.66"/>
+              <path d="M207 149 C203 192 206 220 221 242" fill="none" stroke="#7b0c20" stroke-width="5" stroke-linecap="round" opacity="0.44"/>
+
+              <path d="M166 206 L176 232 L202 234 L182 251 L188 278 L166 263 L144 278 L150 251 L130 234 L156 232 Z" fill="url(#stockingGold)" stroke="#fff1a3" stroke-width="2.5" stroke-linejoin="round"/>
+              <path d="M166 220 L170 235 L185 236 L173 246 L177 261 L166 252 L155 262 L158 246 L147 236 L161 234 Z" fill="#fff2ad" opacity="0.42"/>
+
+              <g fill="none" stroke="#ffe9aa" stroke-width="3.8" stroke-linecap="round" opacity="0.9">
+                <path d="M256 309 C263 318 263 329 256 338"/>
+                <path d="M256 323 C246 316 239 318 234 325 C241 331 249 331 256 323 Z"/>
+                <path d="M256 323 C266 316 273 318 278 325 C271 331 263 331 256 323 Z"/>
+                <path d="M256 327 C245 326 240 335 238 343 C246 342 253 337 256 327 Z"/>
+                <path d="M256 327 C267 326 272 335 274 343 C266 342 259 337 256 327 Z"/>
+              </g>
+              <g fill="#ffe9aa" opacity="0.86">
+                <circle cx="142" cy="204" r="5"/>
+                <circle cx="190" cy="211" r="4"/>
+                <circle cx="148" cy="293" r="4.5"/>
+                <circle cx="216" cy="291" r="3.5"/>
+                <circle cx="291" cy="353" r="5"/>
+                <circle cx="115" cy="309" r="3.5"/>
+              </g>
+              <path d="M82 360 C148 396 246 386 309 320" fill="none" stroke="#ffbfc0" stroke-width="5" opacity="0.16"/>
+              <path d="M89 340 C141 372 228 365 291 308" fill="none" stroke="#66091d" stroke-width="7" opacity="0.32"/>
+            </g>
+
+            <path d="M116 137 C126 188 123 228 101 267 C72 312 82 354 128 373 C182 396 261 379 295 343 C319 317 310 278 272 260 C245 248 226 252 210 233 C194 213 199 177 217 137" fill="none" stroke="#7b0c21" stroke-width="4" stroke-linejoin="round"/>
+
+            <g transform="rotate(-3 172 114)">
+              <rect x="90" y="66" width="164" height="96" rx="40" fill="url(#stockingCuff)" stroke="#fffaf0" stroke-width="4"/>
+              <g clip-path="url(#cuffClip)">
+                <g fill="none" stroke="#d8c09d" stroke-width="3" stroke-linecap="round" opacity="0.58">
+                  <path d="M108 78 C102 98 103 126 111 151"/>
+                  <path d="M122 70 C116 98 117 126 124 157"/>
+                  <path d="M138 64 C132 98 133 127 139 164"/>
+                  <path d="M155 61 C150 97 151 128 155 167"/>
+                  <path d="M172 60 C168 98 169 129 172 168"/>
+                  <path d="M189 60 C186 98 187 129 189 168"/>
+                  <path d="M206 61 C204 98 205 129 206 167"/>
+                  <path d="M223 64 C222 97 223 128 223 162"/>
+                  <path d="M239 70 C240 97 240 123 237 155"/>
+                </g>
+                <path d="M91 136 C127 144 206 144 253 136" fill="none" stroke="#e2ab3e" stroke-width="4" opacity="0.52"/>
+                <path d="M91 144 C131 152 207 152 253 144" fill="none" stroke="#d55b4c" stroke-width="3" opacity="0.38"/>
+                <ellipse cx="115" cy="76" rx="33" ry="18" fill="#ffffff" opacity="0.36"/>
+              </g>
+            </g>
+
+            <g transform="translate(238 118)">
+              <path d="M0 1 C-12 -22 -40 -29 -46 -10 C-50 7 -24 14 0 5 Z" fill="url(#stockingGreen)" stroke="#07633c" stroke-width="2.5"/>
+              <path d="M0 1 C12 -22 40 -29 46 -10 C50 7 24 14 0 5 Z" fill="url(#stockingGreen)" stroke="#07633c" stroke-width="2.5"/>
+              <path d="M-2 3 C-15 14 -19 27 -13 35 L-1 19 L10 35 C18 26 13 12 3 3 Z" fill="url(#stockingGreen)" stroke="#07633c" stroke-width="2.5" stroke-linejoin="round"/>
+              <path d="M-34 -9 C-23 -5 -11 0 -4 4 M34 -9 C23 -5 11 0 4 4" fill="none" stroke="#b9f3c5" stroke-width="2.4" stroke-linecap="round" opacity="0.55"/>
+              <circle cx="0" cy="4" r="10.5" fill="url(#stockingGold)" stroke="#fff2a4" stroke-width="2.5"/>
+            </g>
+          </svg>
+        </span>
+      </button>
+      <div class="gift-copy">
+        <p class="gift-title" id="giftTitle">你的圣诞礼物到了</p>
+        <p class="gift-action">点开袜子，查收惊喜</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="christmas-flyby" aria-hidden="true">
+    <div class="flyby-main"><span>圣诞快乐</span></div>
+    <div class="flyby-sub"><span>Merry Christmas</span></div>
+    <span class="flyby-spark s1">✦</span>
+    <span class="flyby-spark s2">✧</span>
+    <span class="flyby-spark s3">✧</span>
+    <span class="flyby-spark s4">✦</span>
+    <span class="flyby-spark s5">✦</span>
+    <span class="flyby-spark s6">✧</span>
+  </div>
 
   <div id="admin" class="hidden">
     <div class="admin-card">
@@ -2535,6 +2949,209 @@
     const clickTip = document.getElementById("click-tip");
     const greetingText = document.getElementById("greetingText");
 
+    // ===== 圣诞袜礼包与飘字动画 =====
+    const stockingGift = document.getElementById("stocking-gift");
+    const stockingButton = document.getElementById("stockingButton");
+    const christmasFlyby = document.getElementById("christmas-flyby");
+    const celebrationCanvas = document.getElementById("celebration-canvas");
+    const celebrationContext = celebrationCanvas.getContext("2d");
+    const celebrationColors = ["#ff3658", "#ff6b7d", "#ffd45c", "#fff0a8", "#45d98b", "#7ce8ff", "#ffffff", "#ff9f43"];
+    const celebrationShapes = ["rect", "rect", "rect", "ribbon", "ribbon", "circle", "star", "star"];
+
+    let celebrationParticles = [];
+    let celebrationWidth = 0;
+    let celebrationHeight = 0;
+    let celebrationRaf = 0;
+    let celebrationPrevious = 0;
+    let giftTimers = [];
+    let flybyTimer = 0;
+
+    function celebrationRandom(min, max) {
+      return min + Math.random() * (max - min);
+    }
+
+    function resizeCelebrationCanvas() {
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      celebrationWidth = window.innerWidth;
+      celebrationHeight = window.innerHeight;
+      celebrationCanvas.width = Math.round(celebrationWidth * ratio);
+      celebrationCanvas.height = Math.round(celebrationHeight * ratio);
+      celebrationContext.setTransform(ratio, 0, 0, ratio, 0, 0);
+    }
+
+    function makeCelebrationParticle(x, y, sparkle) {
+      const angle = sparkle ? celebrationRandom(-Math.PI, 0) : celebrationRandom(-Math.PI * 0.93, -Math.PI * 0.07);
+      const speed = sparkle ? celebrationRandom(110, 520) : celebrationRandom(250, 790);
+      const shape = sparkle ? "star" : celebrationShapes[Math.floor(Math.random() * celebrationShapes.length)];
+      const size = shape === "star" ? celebrationRandom(8, 20) : celebrationRandom(7, 16);
+      return {
+        x,
+        y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        gravity: sparkle ? celebrationRandom(20, 110) : celebrationRandom(480, 720),
+        drag: sparkle ? celebrationRandom(1.5, 2.1) : celebrationRandom(1.05, 1.65),
+        sway: celebrationRandom(12, 42),
+        swaySpeed: celebrationRandom(2.6, 5.6),
+        phase: celebrationRandom(0, Math.PI * 2),
+        width: shape === "ribbon" ? celebrationRandom(20, 42) : size * celebrationRandom(0.9, 1.55),
+        height: shape === "ribbon" ? celebrationRandom(3.2, 5.5) : size * celebrationRandom(0.46, 0.82),
+        color: sparkle ? (Math.random() < 0.55 ? "#fff3ad" : "#ffd45c") : celebrationColors[Math.floor(Math.random() * celebrationColors.length)],
+        shape,
+        rotation: celebrationRandom(0, Math.PI * 2),
+        spin: celebrationRandom(-8, 8),
+        flip: celebrationRandom(0, Math.PI * 2),
+        flipSpeed: celebrationRandom(6, 13),
+        age: 0,
+        life: sparkle ? celebrationRandom(1.8, 3.4) : celebrationRandom(2.5, 4.4)
+      };
+    }
+
+    function fireGiftCelebration(x, y) {
+      resizeCelebrationCanvas();
+      for (let i = 0; i < 112; i++) celebrationParticles.push(makeCelebrationParticle(x, y, false));
+      for (let i = 0; i < 34; i++) celebrationParticles.push(makeCelebrationParticle(x, y, true));
+      if (!celebrationRaf) {
+        celebrationPrevious = performance.now();
+        celebrationRaf = requestAnimationFrame(drawGiftCelebration);
+      }
+    }
+
+    function drawGiftCelebration(now) {
+      const dt = Math.min((now - celebrationPrevious) / 1000, 0.034);
+      celebrationPrevious = now;
+      const ctx = celebrationContext;
+      ctx.clearRect(0, 0, celebrationWidth, celebrationHeight);
+
+      for (let i = celebrationParticles.length - 1; i >= 0; i--) {
+        const p = celebrationParticles[i];
+        p.age += dt;
+        p.life -= dt;
+        p.vx *= Math.exp(-p.drag * dt);
+        p.vy *= Math.exp(-p.drag * 0.3 * dt);
+        p.vy += p.gravity * dt;
+        p.x += (p.vx + Math.cos(p.age * p.swaySpeed + p.phase) * p.sway) * dt;
+        p.y += p.vy * dt;
+        p.rotation += p.spin * dt;
+        p.flip += p.flipSpeed * dt;
+
+        if (p.life <= 0 || p.y > celebrationHeight + 80 || p.x < -160 || p.x > celebrationWidth + 160) {
+          celebrationParticles.splice(i, 1);
+          continue;
+        }
+
+        const fade = Math.min(1, p.life / 0.65);
+        const flutter = 0.24 + Math.abs(Math.cos(p.flip)) * 0.76;
+        ctx.save();
+        ctx.globalAlpha = fade;
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rotation);
+        ctx.fillStyle = p.color;
+
+        if (p.shape === "circle") {
+          ctx.scale(1, flutter);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.width * 0.42, p.width * 0.42, 0, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (p.shape === "star") {
+          const s = p.width;
+          const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, s * 1.8);
+          glow.addColorStop(0, "rgba(255, 245, 184, 0.7)");
+          glow.addColorStop(1, "rgba(255, 212, 92, 0)");
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(0, 0, s * 1.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = p.color;
+          ctx.scale(0.72 + Math.abs(Math.sin(p.flip)) * 0.45, 0.72 + Math.abs(Math.sin(p.flip)) * 0.45);
+          ctx.beginPath();
+          ctx.moveTo(0, -s);
+          ctx.quadraticCurveTo(s * 0.16, -s * 0.16, s, 0);
+          ctx.quadraticCurveTo(s * 0.16, s * 0.16, 0, s);
+          ctx.quadraticCurveTo(-s * 0.16, s * 0.16, -s, 0);
+          ctx.quadraticCurveTo(-s * 0.16, -s * 0.16, 0, -s);
+          ctx.fill();
+        } else if (p.shape === "ribbon") {
+          const curl = Math.sin(p.flip) * p.width * 0.22;
+          ctx.strokeStyle = p.color;
+          ctx.lineWidth = p.height;
+          ctx.lineCap = "round";
+          ctx.beginPath();
+          ctx.moveTo(-p.width / 2, 0);
+          ctx.bezierCurveTo(-p.width / 6, -curl, p.width / 6, curl, p.width / 2, 0);
+          ctx.stroke();
+        } else {
+          ctx.scale(1, flutter);
+          ctx.fillRect(-p.width / 2, -p.height / 2, p.width, p.height);
+        }
+        ctx.restore();
+      }
+
+      if (celebrationParticles.length) {
+        celebrationRaf = requestAnimationFrame(drawGiftCelebration);
+      } else {
+        celebrationRaf = 0;
+        ctx.clearRect(0, 0, celebrationWidth, celebrationHeight);
+      }
+    }
+
+    function clearGiftTimers() {
+      giftTimers.forEach((timer) => clearTimeout(timer));
+      giftTimers = [];
+    }
+
+    function queueStockingGift() {
+      clearGiftTimers();
+      clearTimeout(flybyTimer);
+      stockingGift.classList.remove("show", "opened");
+      stockingGift.setAttribute("aria-hidden", "true");
+      christmasFlyby.classList.remove("playing");
+      christmasFlyby.setAttribute("aria-hidden", "true");
+      stockingButton.disabled = false;
+      stockingButton.setAttribute("aria-expanded", "false");
+
+      giftTimers.push(setTimeout(() => {
+        stockingGift.classList.add("show");
+        stockingGift.setAttribute("aria-hidden", "false");
+        giftTimers.push(setTimeout(() => {
+          if (stockingGift.classList.contains("show")) stockingButton.focus({ preventScroll: true });
+        }, 120));
+      }, 680));
+    }
+
+    function startChristmasFlyby() {
+      christmasFlyby.classList.remove("playing");
+      void christmasFlyby.offsetWidth;
+      christmasFlyby.classList.add("playing");
+      christmasFlyby.setAttribute("aria-hidden", "false");
+      clearTimeout(flybyTimer);
+      flybyTimer = setTimeout(() => {
+        christmasFlyby.classList.remove("playing");
+        christmasFlyby.setAttribute("aria-hidden", "true");
+      }, 6400);
+    }
+
+    function openStockingGift() {
+      if (!stockingGift.classList.contains("show") || stockingGift.classList.contains("opened")) return;
+      const rect = stockingButton.getBoundingClientRect();
+      stockingGift.classList.add("opened");
+      stockingButton.disabled = true;
+      stockingButton.setAttribute("aria-expanded", "true");
+      fireGiftCelebration(rect.left + rect.width * 0.5, rect.top + rect.height * 0.28);
+
+      giftTimers.push(setTimeout(() => {
+        stockingGift.classList.remove("show");
+        stockingGift.setAttribute("aria-hidden", "true");
+        stockingButton.blur();
+        startChristmasFlyby();
+      }, 500));
+      giftTimers.push(setTimeout(() => stockingGift.classList.remove("opened"), 1080));
+    }
+
+    stockingGift.addEventListener("click", openStockingGift);
+    window.addEventListener("resize", resizeCelebrationCanvas);
+    resizeCelebrationCanvas();
+
     function startExperience() {
       const typed = nameInput.value.trim();
 
@@ -2554,6 +3171,7 @@
       hud.classList.add("show");
       controlsHint.classList.add("show");
       clickTip.classList.add("show");
+      queueStockingGift();
       setTimeout(() => {
         controlsHint.style.transition = "opacity 1.2s";
         controlsHint.style.opacity = "0";
