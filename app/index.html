@@ -1,0 +1,1555 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <title>个性化文字圣诞树</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      overflow: hidden;
+      background: #070f18;
+      font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+      color: #fff;
+      height: 100vh;
+      width: 100vw;
+      cursor: grab;
+    }
+    body:active { cursor: grabbing; }
+
+    #intro {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(ellipse at center, #12261c 0%, #070f18 70%);
+      z-index: 100;
+      transition: opacity 0.9s ease, visibility 0.9s;
+    }
+    #intro.hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .intro-title {
+      font-size: clamp(1.8rem, 6vw, 2.8rem);
+      font-weight: 700;
+      margin-bottom: 12px;
+      letter-spacing: 0.05em;
+      text-shadow: 0 0 24px rgba(46, 204, 113, 0.45);
+    }
+    .intro-title span { color: #f1c40f; }
+    .intro-desc {
+      color: #a8d5b5;
+      font-size: 1rem;
+      margin-bottom: 40px;
+      opacity: 0.9;
+    }
+    .input-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      width: 90%;
+      max-width: 360px;
+    }
+    #nameInput {
+      width: 100%;
+      padding: 16px 20px;
+      font-size: 1.15rem;
+      border: 2px solid rgba(46, 204, 113, 0.4);
+      border-radius: 50px;
+      background: rgba(0, 0, 0, 0.35);
+      color: #fff;
+      outline: none;
+      text-align: center;
+      transition: border-color 0.3s, box-shadow 0.3s;
+    }
+    #nameInput:focus {
+      border-color: #2ecc71;
+      box-shadow: 0 0 22px rgba(46, 204, 113, 0.35);
+    }
+    #nameInput::placeholder { color: #7a9e87; }
+    #startBtn {
+      padding: 14px 48px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      border: none;
+      border-radius: 50px;
+      background: linear-gradient(135deg, #27ae60, #2ecc71);
+      color: white;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      box-shadow: 0 6px 20px rgba(46, 204, 113, 0.35);
+    }
+    #startBtn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 26px rgba(46, 204, 113, 0.5);
+    }
+    #startBtn:active { transform: translateY(0); }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+    }
+    canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+    }
+    /* 跟随鼠标的 2D 雪花层：不吃指针事件，避免挡住 OrbitControls */
+    #snow-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    #hud {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      z-index: 50;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.7s ease 0.4s;
+    }
+    #hud.show { opacity: 1; }
+    .greeting {
+      font-size: clamp(1rem, 3.5vw, 1.35rem);
+      font-weight: 600;
+      text-shadow: 0 2px 12px rgba(0,0,0,0.7);
+      background: rgba(0,0,0,0.4);
+      padding: 8px 18px;
+      border-radius: 30px;
+      backdrop-filter: blur(10px);
+    }
+    .hint {
+      font-size: 0.82rem;
+      color: #b8d4c0;
+      background: rgba(0,0,0,0.4);
+      padding: 6px 14px;
+      border-radius: 20px;
+      backdrop-filter: blur(10px);
+    }
+
+    #controls-hint {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 50;
+      text-align: center;
+      font-size: 0.85rem;
+      color: #a8c9b4;
+      background: rgba(0,0,0,0.45);
+      padding: 10px 22px;
+      border-radius: 30px;
+      backdrop-filter: blur(10px);
+      opacity: 0;
+      transition: opacity 0.7s ease 0.6s;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    #controls-hint.show { opacity: 1; }
+
+    #loading {
+      position: fixed;
+      inset: 0;
+      background: #070f18;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      transition: opacity 0.5s;
+    }
+    #loading.hide {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .loader {
+      width: 48px;
+      height: 48px;
+      border: 4px solid rgba(46, 204, 113, 0.2);
+      border-top-color: #2ecc71;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    #click-tip {
+      position: fixed;
+      bottom: 70px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 50;
+      font-size: 0.8rem;
+      color: #9ec9b0;
+      background: rgba(0,0,0,0.4);
+      padding: 6px 16px;
+      border-radius: 20px;
+      opacity: 0;
+      transition: opacity 0.6s;
+      pointer-events: none;
+    }
+    #click-tip.show { opacity: 1; }
+
+    /* ---------- 彩蛋主题 ---------- */
+    body.theme-gufeng { background: #f3ead8; }
+    body.theme-gufeng .greeting,
+    body.theme-gufeng .hint,
+    body.theme-gufeng #controls-hint,
+    body.theme-gufeng #click-tip {
+      color: #3a2f26;
+      background: rgba(255, 250, 240, 0.72);
+      text-shadow: none;
+    }
+    body.theme-gufeng .greeting { font-family: "Songti SC", "STSong", "SimSun", serif; letter-spacing: 0.08em; }
+
+    body.theme-choco { background: #140e0b; }
+    body.theme-choco .greeting,
+    body.theme-choco .hint,
+    body.theme-choco #controls-hint,
+    body.theme-choco #click-tip {
+      color: #f6e6d4;
+      background: rgba(30, 18, 12, 0.55);
+    }
+
+    body.theme-fresh { background: #eef7fb; }
+    body.theme-fresh .greeting,
+    body.theme-fresh .hint,
+    body.theme-fresh #controls-hint,
+    body.theme-fresh #click-tip {
+      color: #2f4a5a;
+      background: rgba(255, 255, 255, 0.78);
+      text-shadow: none;
+    }
+
+    body.theme-sakura { background: #fdf1f4; }
+    body.theme-sakura .greeting,
+    body.theme-sakura .hint,
+    body.theme-sakura #controls-hint,
+    body.theme-sakura #click-tip {
+      color: #5a3f4a;
+      background: rgba(255, 255, 255, 0.82);
+      text-shadow: none;
+    }
+    body.theme-sakura .greeting { font-family: "Songti SC", "STSong", "SimSun", serif; }
+
+    /* 胶片：暖色暗角 + 漏光 */
+    body.theme-vintage #canvas-container { filter: sepia(0.16) contrast(1.04) saturate(0.92); }
+    body.theme-vintage::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse at 50% 46%, rgba(0,0,0,0) 42%, rgba(18,10,6,0.62) 100%),
+        linear-gradient(118deg, rgba(255,168,84,0.12), rgba(0,0,0,0) 52%);
+    }
+
+    /* 黑白忧郁：压暗四角 + 去饱和 */
+    body.theme-mono #canvas-container { filter: grayscale(0.9) contrast(1.06) brightness(0.96); }
+    body.theme-mono::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      background: radial-gradient(ellipse at 50% 46%, rgba(0,0,0,0) 36%, rgba(0,0,0,0.58) 100%);
+    }
+
+    /* 星空：冷色暗角 */
+    body.theme-starry::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      background: radial-gradient(ellipse at 50% 42%, rgba(10,24,60,0) 45%, rgba(2,6,20,0.62) 100%);
+    }
+
+    /* ---------- 管理面板 ---------- */
+    #admin {
+      position: fixed;
+      inset: 0;
+      z-index: 300;
+      display: grid;
+      place-items: center;
+      padding: 20px;
+      background: rgba(6, 9, 14, 0.88);
+      backdrop-filter: blur(6px);
+    }
+    #admin.hidden { display: none; }
+
+    .admin-card {
+      width: min(760px, 100%);
+      max-height: 86vh;
+      overflow: auto;
+      background: #10161f;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 16px;
+      padding: 22px 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    .admin-card header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .admin-card h2 {
+      margin: 0;
+      font-size: 18px;
+      color: #e9f1f8;
+      letter-spacing: 0.04em;
+    }
+    .admin-card h2 small {
+      font-size: 11px;
+      font-weight: 400;
+      color: #6f8399;
+      margin-left: 8px;
+    }
+    #adminClose, #adminExport, #adminReset {
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: #cfe0ef;
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 12px;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    #adminClose:hover, #adminExport:hover { background: rgba(255, 255, 255, 0.1); }
+    #adminReset { color: #ff9d9d; border-color: rgba(255, 120, 120, 0.3); }
+    #adminReset:hover { background: rgba(255, 90, 90, 0.12); }
+
+    .admin-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .admin-stats > div {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+    .admin-stats b {
+      display: block;
+      font-size: 24px;
+      color: #eaf3fb;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+    .admin-stats span {
+      font-size: 11px;
+      color: #7d90a4;
+    }
+
+    .admin-table-wrap {
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+    .admin-table-wrap table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    .admin-table-wrap th {
+      text-align: left;
+      padding: 10px 12px;
+      color: #7d90a4;
+      font-weight: 500;
+      background: rgba(255, 255, 255, 0.04);
+      white-space: nowrap;
+    }
+    .admin-table-wrap td {
+      padding: 9px 12px;
+      color: #cfdcea;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+      font-variant-numeric: tabular-nums;
+    }
+    .admin-table-wrap tr.egg td:first-child::after {
+      content: " ✦";
+      color: #ffd166;
+    }
+    .admin-table-wrap td.num { color: #9dd3ff; }
+    .admin-table-wrap td.dim { color: #6f8399; font-size: 11.5px; }
+    .admin-empty { padding: 22px; text-align: center; color: #6f8399; font-size: 12.5px; }
+
+    .admin-actions { display: flex; gap: 10px; }
+    .admin-note {
+      margin: 14px 0 0;
+      font-size: 11px;
+      line-height: 1.6;
+      color: #64778b;
+    }
+  </style>
+</head>
+<body>
+  <div id="loading"><div class="loader"></div></div>
+
+  <div id="intro">
+    <div class="intro-title">🎄 <span>文字圣诞树</span></div>
+    <p class="intro-desc">输入名字，生成由多语言祝福汇聚而成的立体圣诞树</p>
+    <div class="input-box">
+      <input type="text" id="nameInput" placeholder="请输入名字..." maxlength="16" autocomplete="off" />
+      <button id="startBtn">生成我的圣诞树</button>
+    </div>
+  </div>
+
+  <div id="canvas-container"></div>
+  <canvas id="snow-overlay"></canvas>
+
+  <div id="hud">
+    <div class="greeting" id="greetingText"></div>
+    <div class="hint">拖动旋转 · 滚轮缩放</div>
+  </div>
+  <div id="controls-hint">
+    🖱️ 拖动旋转 · 滚轮缩放 &nbsp;|&nbsp; 📱 单指旋转 · 双指缩放
+  </div>
+  <div id="click-tip">点击任意文字可放大查看，再点空白处收回</div>
+
+  <div id="admin" class="hidden">
+    <div class="admin-card">
+      <header>
+        <h2>管理面板 <small>仅本机统计</small></h2>
+        <button id="adminClose">关闭</button>
+      </header>
+      <div class="admin-stats">
+        <div><b id="statTotal">0</b><span>总输入次数</span></div>
+        <div><b id="statNames">0</b><span>不同名字</span></div>
+        <div><b id="statEggs">0</b><span>彩蛋命中</span></div>
+      </div>
+      <div class="admin-table-wrap">
+        <table>
+          <thead>
+            <tr><th>名字</th><th>次数</th><th>主题</th><th>最近输入</th></tr>
+          </thead>
+          <tbody id="adminRows"></tbody>
+        </table>
+      </div>
+      <div class="admin-actions">
+        <button id="adminExport">导出 CSV</button>
+        <button id="adminReset">清空统计</button>
+      </div>
+      <p class="admin-note">
+        数据保存在本浏览器的 localStorage，换设备、换浏览器或清缓存都会重新计数。<br>
+        带 ✦ 的是命中了彩蛋的名字。
+      </p>
+    </div>
+  </div>
+
+  <script src="./vendor/three.min.js"></script>
+  <script src="./vendor/OrbitControls.js"></script>
+
+  <script>
+    // 依赖缺失 / 运行时报错时给出可读提示，而不是一直转圈
+    window.__bootError = null;
+    window.addEventListener("error", function (e) {
+      window.__bootError = (e.message || "未知错误") +
+        (e.filename ? " @" + e.filename.split("/").pop() + ":" + e.lineno : "");
+    }, true);
+
+    function showFatal(title, detail) {
+      document.documentElement.innerHTML =
+        '<body style="margin:0;display:grid;place-items:center;min-height:100vh;background:#0b1220;color:#dfe9f3;' +
+        'font-family:system-ui,-apple-system,\'Microsoft YaHei\',sans-serif;padding:24px;text-align:center">' +
+        '<div style="max-width:600px">' +
+        '<h1 style="font-size:22px;margin:0 0 10px;color:#ffd28a">' + title + '</h1>' +
+        '<p style="line-height:1.75;color:#9fb3c8;margin:0 0 14px">' + detail + '</p>' +
+        '<p style="line-height:1.6;color:#6f8399;font-size:13px">' +
+        '如果是双击压缩包里的 html，Windows 只会解压这一个文件，同目录的 vendor/ 不会跟过来。' +
+        '请先解压整个压缩包，或直接打开单文件版 <code style="color:#dfe9f3">dist/index.html</code>。</p>' +
+        (window.__bootError ? '<p style="color:#8aa0b6;font-size:12px;word-break:break-all">错误：' + window.__bootError + '</p>' : '') +
+        '</div></body>';
+    }
+
+    if (typeof THREE === "undefined") {
+      showFatal("three.js 没有加载成功", "页面依赖同目录的 vendor/three.min.js，但这个文件没找到。");
+    } else {
+      const probe = document.createElement("canvas");
+      const glOk = !!(probe.getContext("webgl2") || probe.getContext("webgl"));
+      if (!glOk) {
+        showFatal("浏览器没有启用 WebGL", "这是 3D 场景，需要 WebGL。请打开浏览器的硬件加速，或换 Chrome / Edge 再试。");
+      }
+    }
+  </script>
+
+  <script>
+    const GREETINGS = [
+      "圣诞快乐", "节日快乐", "天天开心", "万事如意", "幸福安康",
+      "平安喜乐", "笑口常开", "心想事成", "万事胜意", "岁岁平安",
+      "Merry Christmas", "Happy Holidays", "Season's Greetings", "Happy Everyday",
+      "Joy to the World", "Peace & Love", "Best Wishes", "Stay Happy",
+      "メリークリスマス", "良いお年を", "おめでとう", "幸せでありますように",
+      "메리 크리스마스", "행복한 하루", "좋은 하루 되세요", "축복합니다",
+      "Feliz Navidad", "Felices Fiestas", "Que tengas un buen día", "Salud y amor",
+      "Joyeux Noël", "Bonnes Fêtes", "Bonne Journée", "Meilleurs Vœux",
+      "Frohe Weihnachten", "Frohes Fest", "Guten Tag", "Alles Gute",
+      "Buon Natale", "Buone Feste", "Buona giornata", "Auguri",
+      "Feliz Natal", "Boas Festas", "Um bom dia", "Felizidades",
+      "С Рождеством", "С Новым Годом", "Хорошего дня", "Всего наилучшего",
+      "Vrolijk Kerstfeest", "God Jul", "Hyvää Joulua", "Wesołych Świąt",
+      "Καλά Χριστούγεννα", "Crăciun fericit", "Boldog Karácsonyt",
+      "Nollaig Shona", "Glædelig Jul", "Veselé Vánoce", "Sretan Božić",
+      "Prettige Kerstdagen", "Geseënde Kersfees",
+      "Maligayang Pasko", "Selamat Natal", "Chúc Mừng Giáng Sinh",
+      "สุขสันต์วันคริสต์มาส", "Merī Krisamas",
+      "Mele Kalikimaka", "Heri ya Krismasi", "Eid Milad Majid",
+      "Chag Sameach", "Shubho Borodin", "Mutlu Noeller"
+    ];
+
+    let scene, camera, renderer, controls;
+    let ambientLight, dirLight, pointLight;
+    let treeGroup = null;
+
+    // ===== 彩蛋主题 =====
+    const THEMES = {
+      night: {
+        name: "night",
+        sceneBg: 0x070f18, fog: 0x070f18, fogDensity: 0.022,
+        ambient: [0x508060, 0.7], dir: [0xfff0d0, 0.9], point: [0xffaa66, 0.6],
+        textColors: ["#f1c40f", "#a8e6cf", "#7dcea0", "#76d7c4"],
+        plate: "10,30,20", ink: "#e8f5e9",
+        title: "Merry Christmas", titleColor: "#f1c40f",
+        greeting: "圣诞快乐",
+        snow3d: [0xffffff, 0.06],
+        flake: { rgb: "255,255,255", size: 1, speed: 1, tall: 1, alpha: 1 }
+      },
+      gufeng: {
+        name: "gufeng",
+        sceneBg: 0xf3ead8, fog: 0xf3ead8, fogDensity: 0.012,
+        ambient: [0xfff3e0, 1.0], dir: [0xffe6c0, 0.8], point: [0xffb774, 0.45],
+        textColors: ["#a8322a", "#3f5a52", "#7a5230", "#2f2a24"],
+        plate: "250,244,232", ink: "#33291f",
+        title: "恭贺新禧", titleColor: "#a8322a",
+        greeting: "岁岁平安",
+        textAlpha: 0.95, spriteOpacity: 0.94, plateAlpha: 0.1,
+        snow3d: [0xd9c9ae, 0.05],
+        flake: { rgb: "120,96,72", size: 0.8, speed: 0.8, tall: 1, alpha: 0.5 }
+      },
+      choco: {
+        name: "choco",
+        sceneBg: 0x140e0b, fog: 0x140e0b, fogDensity: 0.02,
+        ambient: [0x8a5a3a, 0.85], dir: [0xffd9b0, 0.9], point: [0xff9a5a, 0.5],
+        textColors: ["#e0b062", "#f3e3cf", "#c98a5b", "#b56576"],
+        plate: "34,20,13", ink: "#f6e6d4",
+        title: "Merry Christmas", titleColor: "#e0b062",
+        greeting: "圣诞快乐",
+        snow3d: [0x8a5a3a, 0.09],
+        flake: { rgb: "138,90,58", size: 1.4, speed: 1.9, tall: 1.9, alpha: 0.8 }
+      },
+      fresh: {
+        name: "fresh",
+        sceneBg: 0xeef7fb, fog: 0xeef7fb, fogDensity: 0.011,
+        ambient: [0xffffff, 1.05], dir: [0xffffff, 0.75], point: [0xbfe6ff, 0.45],
+        textColors: ["#3a7cae", "#d9788f", "#449eb4", "#df859c"],
+        plate: "255,255,255", ink: "#2f4a5a",
+        title: "Merry Christmas", titleColor: "#3f7fae",
+        greeting: "圣诞快乐",
+        textAlpha: 0.95, spriteOpacity: 0.95, plateAlpha: 0.42,
+        snow3d: [0xffffff, 0.055],
+        flake: { rgb: "214,235,248", size: 1.1, speed: 0.85, tall: 1, alpha: 0.75,
+                 palette: ["255,255,255", "214,235,248", "253,214,226", "198,230,246"] }
+      },
+      rainbow: {
+        name: "rainbow",
+        sceneBg: 0x0a0d16, fog: 0x0a0d16, fogDensity: 0.02,
+        ambient: [0xffffff, 0.95], dir: [0xffffff, 0.85], point: [0xffd166, 0.5],
+        // 炫彩：逐条随机取色，刻意不含紫/品红系
+        textColors: ["#ff3b30", "#ff9500", "#ffd60a", "#34c759", "#00c7be", "#0a84ff", "#64d2ff", "#ff2d55"],
+        plate: "0,0,0", ink: "#ffffff",
+        title: "Merry Christmas", titleColor: "#ffd60a",
+        greeting: "圣诞快乐",
+        textAlpha: 0.96, spriteOpacity: 0.97, plateAlpha: 0.22,
+        randomTextColors: true,
+        snow3d: [0xffffff, 0.07],
+        flake: { rgb: "255,255,255", size: 1.5, speed: 1.35, tall: 1.25, alpha: 0.9,
+                 palette: ["255,59,48", "255,149,0", "255,214,10", "52,199,89", "0,199,190", "10,132,255", "100,210,255", "255,45,85"] }
+      },
+      vintage: {
+        name: "vintage",
+        sceneBg: 0x241b15, fog: 0x241b15, fogDensity: 0.024,
+        ambient: [0xffd9a0, 0.85], dir: [0xffc98a, 0.75], point: [0xff8f4a, 0.45],
+        textColors: ["#e6d2b0", "#d4a96f", "#b98a5a", "#c4703f"],
+        plate: "38,26,18", ink: "#f0e2c8",
+        title: "Merry Christmas", titleColor: "#d4a96f",
+        greeting: "圣诞快乐",
+        textAlpha: 0.9, spriteOpacity: 0.9, plateAlpha: 0.3, flickerScale: 0.5,
+        snow3d: [0xe8dcc6, 0.05],
+        flake: { rgb: "232,220,198", size: 0.75, speed: 0.75, tall: 1, alpha: 0.5 }
+      },
+      sakura: {
+        name: "sakura",
+        sceneBg: 0xfdf1f4, fog: 0xfdf1f4, fogDensity: 0.01,
+        ambient: [0xffffff, 1.05], dir: [0xfff2f5, 0.8], point: [0xffc6d6, 0.4],
+        textColors: ["#c05b78", "#d98aa0", "#8fae8b", "#6b4a56"],
+        plate: "255,255,255", ink: "#5a3f4a",
+        title: "Merry Christmas", titleColor: "#c05b78",
+        greeting: "圣诞快乐",
+        textAlpha: 0.94, spriteOpacity: 0.95, plateAlpha: 0.48,
+        snow3d: [0xffffff, 0.05],
+        flake: { rgb: "255,255,255", size: 1.35, speed: 0.55, tall: 1.35, alpha: 0.85, swayScale: 2.2,
+                 palette: ["255,255,255", "249,205,216", "242,176,194", "253,228,234"] }
+      },
+      mono: {
+        name: "mono",
+        sceneBg: 0x0c0c0d, fog: 0x0c0c0d, fogDensity: 0.024,
+        ambient: [0xc9ced4, 0.75], dir: [0xe6eaef, 0.6], point: [0x9aa1a8, 0.35],
+        textColors: ["#dfe3e8", "#b4bac1", "#8a9098", "#6c7379"],
+        plate: "0,0,0", ink: "#d7dbe0",
+        title: "Merry Christmas", titleColor: "#cfd4d9",
+        greeting: "圣诞快乐",
+        textAlpha: 0.9, spriteOpacity: 0.9, plateAlpha: 0.38, flickerScale: 0.5,
+        snow3d: [0xb8bdc2, 0.05],
+        flake: { rgb: "196,201,206", size: 0.85, speed: 0.65, tall: 1, alpha: 0.5 }
+      },
+      starry: {
+        name: "starry",
+        sceneBg: 0x060b1a, fog: 0x060b1a, fogDensity: 0.018,
+        ambient: [0x9cc4f0, 0.8], dir: [0xe8f2ff, 0.6], point: [0xffd98a, 0.35],
+        textColors: ["#e8f2ff", "#9cc4f0", "#6a9be0", "#ffd98a"],
+        plate: "4,10,26", ink: "#dbe8f8",
+        title: "Merry Christmas", titleColor: "#e8f2ff",
+        greeting: "圣诞快乐",
+        textAlpha: 0.94, spriteOpacity: 0.95, plateAlpha: 0.32, flickerScale: 0.7,
+        snow3d: [0xffffff, 0.05],
+        flake: { rgb: "255,255,255", size: 1.15, speed: 0.8, tall: 1, alpha: 0.9, twinkle: true,
+                 palette: ["255,255,255", "200,224,255", "255,217,138", "164,200,245"] }
+      }
+    };
+
+    // 彩蛋触发词只保存加盐摘要，公开源码中不出现明文姓名。
+    const TRIGGER_SALT = "xmas-tree-2026::";
+    const EASTER_EGG_THEMES = {
+      "b5a254e0c41f596d": "gufeng",
+      "61b01a11c20d88a6": "choco",
+      "a497f9b18448326d": "fresh",
+      "15236e7346e2f021": "rainbow",
+      "7fcb90196072c6fe": "vintage",
+      "3212f9c1f6f6e63b": "sakura",
+      "e429201b89d4948e": "mono",
+      "17e75f97ebc8a007": "starry"
+    };
+    const ADMIN_HASH = "e0621f1523a2c3d2";
+
+    function digestTrigger(value) {
+      const bytes = new TextEncoder().encode(value);
+      let hash = 0xcbf29ce484222325n;
+      for (const byte of bytes) {
+        hash ^= BigInt(byte);
+        hash = BigInt.asUintN(64, hash * 0x100000001b3n);
+      }
+      return hash.toString(16).padStart(16, "0");
+    }
+
+    function eggThemeFor(input) {
+      const key = String(input || "").trim();
+      return EASTER_EGG_THEMES[digestTrigger(TRIGGER_SALT + "theme:" + key)] || null;
+    }
+
+    let theme = THEMES.night;
+
+    function themeFor(input) {
+      const name = eggThemeFor(input);
+      return name ? THEMES[name] : THEMES.night;
+    }
+
+    // ===== 本机统计（管理面板） =====
+    const STATS_KEY = "xmas_stats_v1";
+    const THEME_LABELS = {
+      night: "圣诞夜", gufeng: "古风", choco: "巧克力雨", fresh: "清新",
+      rainbow: "炫彩", vintage: "胶片", sakura: "樱花", mono: "黑白", starry: "星空"
+    };
+
+    function loadStats() {
+      try {
+        const raw = localStorage.getItem(STATS_KEY);
+        const obj = raw ? JSON.parse(raw) : null;
+        if (obj && typeof obj.total === "number" && obj.names) return obj;
+      } catch (err) { /* 隐私模式或禁用存储 */ }
+      return { total: 0, names: {} };
+    }
+
+    function saveStats(s) {
+      try { localStorage.setItem(STATS_KEY, JSON.stringify(s)); } catch (err) { /* 忽略 */ }
+    }
+
+    function recordVisit(name, themeName) {
+      const s = loadStats();
+      s.total += 1;
+      const rec = s.names[name] || { count: 0, last: 0, theme: themeName };
+      rec.count += 1;
+      rec.last = Date.now();
+      rec.theme = themeName;
+      s.names[name] = rec;
+      saveStats(s);
+    }
+
+    function formatTime(ts) {
+      if (!ts) return "—";
+      const d = new Date(ts);
+      const p = (n) => String(n).padStart(2, "0");
+      return `${d.getMonth() + 1}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+    }
+
+    function sortedStats() {
+      const s = loadStats();
+      const rows = Object.entries(s.names).sort((a, b) => b[1].count - a[1].count);
+      return { s, rows };
+    }
+
+    function renderAdmin() {
+      const { s, rows } = sortedStats();
+      document.getElementById("statTotal").textContent = s.total;
+      document.getElementById("statNames").textContent = rows.length;
+      document.getElementById("statEggs").textContent = rows.filter(([n]) => Boolean(eggThemeFor(n))).length;
+
+      const tbody = document.getElementById("adminRows");
+      tbody.textContent = "";
+
+      if (!rows.length) {
+        const tr = document.createElement("tr");
+        const td = document.createElement("td");
+        td.colSpan = 4;
+        td.className = "admin-empty";
+        td.textContent = "还没有任何输入记录。";
+        tr.appendChild(td);
+        tbody.appendChild(tr);
+        return;
+      }
+
+      for (const [name, rec] of rows) {
+        const tr = document.createElement("tr");
+        if (eggThemeFor(name)) tr.className = "egg";
+        const cells = [
+          [name, ""],
+          [rec.count, "num"],
+          [THEME_LABELS[rec.theme] || rec.theme || "—", "dim"],
+          [formatTime(rec.last), "dim"]
+        ];
+        for (const [val, cls] of cells) {
+          const td = document.createElement("td");
+          if (cls) td.className = cls;
+          td.textContent = String(val);
+          tr.appendChild(td);
+        }
+        tbody.appendChild(tr);
+      }
+    }
+
+    function openAdmin() {
+      renderAdmin();
+      document.getElementById("admin").classList.remove("hidden");
+      intro.classList.add("hide");
+    }
+
+    function closeAdmin() {
+      document.getElementById("admin").classList.add("hidden");
+      intro.classList.remove("hide");
+    }
+
+    function exportStatsCsv() {
+      const { s, rows } = sortedStats();
+      const lines = [["名字", "次数", "主题", "最近输入"]];
+      rows.forEach(([n, r]) => lines.push([
+        n, r.count, THEME_LABELS[r.theme] || r.theme || "",
+        r.last ? new Date(r.last).toLocaleString("zh-CN") : ""
+      ]));
+      lines.push(["合计", s.total, "", ""]);
+      const csv = "\uFEFF" + lines
+        .map((row) => row.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(","))
+        .join("\r\n");
+      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `圣诞树统计-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 3000);
+    }
+
+    function applyTheme(t) {
+      theme = t;
+      document.body.className = "theme-" + t.name;
+
+      if (scene) {
+        scene.background = new THREE.Color(t.sceneBg);
+        scene.fog = new THREE.FogExp2(t.fog, t.fogDensity);
+      }
+      if (ambientLight) { ambientLight.color.setHex(t.ambient[0]); ambientLight.intensity = t.ambient[1]; }
+      if (dirLight) { dirLight.color.setHex(t.dir[0]); dirLight.intensity = t.dir[1]; }
+      if (pointLight) { pointLight.color.setHex(t.point[0]); pointLight.intensity = t.point[1]; }
+
+      if (window._snow) {
+        window._snow.material.color.setHex(t.snow3d[0]);
+        window._snow.material.size = t.snow3d[1];
+        window._snow.material.needsUpdate = true;
+      }
+      // 重置 2D 雪花，换上新造型
+      if (typeof flakes !== "undefined") {
+        flakes = [];
+        for (let i = 0; i < 90; i++) flakes.push(makeFlake(Math.random() * snowH));
+      }
+    }
+
+    let textSprites = [];
+    let raycaster, mouse;
+    let focusedSprite = null;
+    let focusProgress = 0;
+    let focusTarget = null;
+    let originalStates = new Map();
+    let decorGroup = null;          // 放大时出现的装饰组
+
+    function initThree() {
+      const container = document.getElementById("canvas-container");
+
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x070f18);
+      scene.fog = new THREE.FogExp2(0x070f18, 0.022);
+
+      camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 120);
+      camera.position.set(0, 7, 18);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(renderer.domElement);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.07;
+      controls.minDistance = 6;
+      controls.maxDistance = 40;
+      controls.maxPolarAngle = Math.PI * 0.88;
+      controls.target.set(0, 4.5, 0);
+      controls.update();
+
+      ambientLight = new THREE.AmbientLight(theme.ambient[0], theme.ambient[1]);
+      scene.add(ambientLight);
+      dirLight = new THREE.DirectionalLight(theme.dir[0], theme.dir[1]);
+      dirLight.position.set(5, 14, 8);
+      scene.add(dirLight);
+      pointLight = new THREE.PointLight(theme.point[0], theme.point[1], 30);
+      pointLight.position.set(0, 9, 4);
+      scene.add(pointLight);
+
+      raycaster = new THREE.Raycaster();
+      mouse = new THREE.Vector2();
+
+      createSnow();
+      resizeSnow();
+      window.addEventListener("pointermove", onSnowPointerMove, { passive: true });
+      window.addEventListener("pointerleave", onSnowPointerLeave);
+      window.addEventListener("blur", onSnowPointerLeave);
+      window.addEventListener("resize", onResize);
+      renderer.domElement.addEventListener("pointerdown", onPointerDown);
+
+      document.getElementById("loading").classList.add("hide");
+      animate();
+    }
+
+    function createSnow() {
+      const count = 900;
+      const pos = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        pos[i*3]     = (Math.random()-0.5)*45;
+        pos[i*3+1]   = Math.random()*28;
+        pos[i*3+2]   = (Math.random()-0.5)*45;
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      const mat = new THREE.PointsMaterial({
+        color: theme.snow3d[0], size: theme.snow3d[1], transparent: true, opacity: 0.65, depthWrite: false
+      });
+      const snow = new THREE.Points(geo, mat);
+      scene.add(snow);
+      window._snow = snow;
+    }
+
+    // ===================== 跟随鼠标的 2D 雪花 =====================
+    const snowCanvas = document.getElementById("snow-overlay");
+    const snowCtx = snowCanvas.getContext("2d");
+    const pointer = { x: -9999, y: -9999, active: false, lastSpawn: 0 };
+    let flakes = [];
+    let snowW = 0, snowH = 0, snowDpr = 1;
+    let snowFrames = 0;
+
+    function resizeSnow() {
+      snowDpr = Math.min(window.devicePixelRatio || 1, 2);
+      snowW = window.innerWidth;
+      snowH = window.innerHeight;
+      snowCanvas.width = Math.floor(snowW * snowDpr);
+      snowCanvas.height = Math.floor(snowH * snowDpr);
+      snowCtx.setTransform(snowDpr, 0, 0, snowDpr, 0, 0);
+      const target = Math.round(Math.min(160, Math.max(70, (snowW * snowH) / 16000)));
+      while (flakes.length < target) flakes.push(makeFlake(Math.random() * snowH));
+      if (flakes.length > target) flakes.length = target;
+    }
+
+    function makeFlake(y = -10, near = null) {
+      const st = theme.flake;
+      const rgb = st.palette ? st.palette[Math.floor(Math.random() * st.palette.length)] : st.rgb;
+      return {
+        x: near ? near.x + (Math.random() - 0.5) * 26 : Math.random() * snowW,
+        y,
+        rgb,
+        r: (0.9 + Math.random() * 2.4) * st.size,
+        vy: (0.25 + Math.random() * 0.75) * st.speed,
+        vx: (Math.random() - 0.5) * 0.35 * st.speed,
+        phase: Math.random() * Math.PI * 2,
+        sway: (0.25 + Math.random() * 0.55) * (st.swayScale || 1),
+        alpha: (0.35 + Math.random() * 0.5) * st.alpha
+      };
+    }
+
+    function resetFlake(f) {
+      const st = theme.flake;
+      f.x = Math.random() * snowW;
+      f.y = -10;
+      f.rgb = st.palette ? st.palette[Math.floor(Math.random() * st.palette.length)] : st.rgb;
+      f.vy = (0.25 + Math.random() * 0.75) * st.speed;
+      f.vx = (Math.random() - 0.5) * 0.35 * st.speed;
+      f.alpha = (0.35 + Math.random() * 0.5) * st.alpha;
+      f.r = (0.9 + Math.random() * 2.4) * st.size;
+    }
+
+    function updateSnow() {
+      snowFrames++;
+      snowCtx.clearRect(0, 0, snowW, snowH);
+      const R = 230;
+      for (const f of flakes) {
+        f.phase += 0.02;
+        f.x += Math.sin(f.phase) * f.sway * 0.5 + f.vx;
+
+        if (pointer.active) {
+          const dx = pointer.x - f.x;
+          const dy = pointer.y - f.y;
+          const d2 = dx * dx + dy * dy;
+          if (d2 < R * R) {
+            const d = Math.sqrt(d2) + 0.001;
+            const pull = Math.pow(1 - d / R, 2);
+            // 向指针靠拢，同时被带下去，形成"跟着鼠标掉落"的手感
+            f.x += (dx / d) * pull * 3.2;
+            f.y += (dy / d) * pull * 1.4;
+            f.vx += (dx / d) * pull * 0.05;
+          }
+        }
+
+        f.vy = Math.min(2.4 * theme.flake.speed, f.vy + 0.0025 * theme.flake.speed);
+        f.y += f.vy;
+        f.vx *= 0.995;
+
+        if (f.y > snowH + 12 || f.x < -30 || f.x > snowW + 30) resetFlake(f);
+
+        const fade = Math.min(1, (snowH - f.y) / (snowH * 0.12));
+        const tw = theme.flake.twinkle
+          ? 0.55 + 0.45 * Math.sin(performance.now() / 380 + f.phase * 4)
+          : 1;
+        const a = Math.max(0, f.alpha * (f.y < snowH * 0.88 ? 1 : fade) * tw);
+        snowCtx.beginPath();
+        if (theme.flake.tall > 1.15) {
+          // 巧克力雨：拉长的水滴
+          snowCtx.ellipse(f.x, f.y, f.r * 0.78, f.r * theme.flake.tall * 0.9, 0, 0, Math.PI * 2);
+        } else {
+          snowCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        }
+        snowCtx.fillStyle = `rgba(${f.rgb || theme.flake.rgb},${a})`;
+        snowCtx.fill();
+      }
+      if (flakes.length > 240) flakes.splice(0, flakes.length - 240);
+    }
+
+    function onSnowPointerMove(e) {
+      pointer.x = e.clientX;
+      pointer.y = e.clientY;
+      pointer.active = true;
+      const now = performance.now();
+      if (now - pointer.lastSpawn > 26 && flakes.length < 260) {
+        pointer.lastSpawn = now;
+        const f = makeFlake(e.clientY - 6, { x: e.clientX });
+        f.vy = (0.7 + Math.random() * 0.9) * theme.flake.speed;
+        f.r = (1.1 + Math.random() * 1.8) * theme.flake.size;
+        flakes.push(f);
+      }
+    }
+
+    function onSnowPointerLeave() {
+      pointer.active = false;
+      pointer.x = -9999;
+      pointer.y = -9999;
+    }
+
+    function makeTextSprite(text, options = {}) {
+      const fontSize = options.fontSize || 20;
+      const color = options.color || theme.ink;
+      const bgAlpha = options.bgAlpha !== undefined ? options.bgAlpha : 0.18;
+      const textAlpha = options.textAlpha !== undefined ? options.textAlpha : 0.9;
+      const scale = options.scale || 0.012;
+
+      const built = buildTextCanvas(text, { fontSize, color, bgAlpha, textAlpha });
+      const mat = new THREE.SpriteMaterial({
+        map: built.texture,
+        transparent: true,
+        opacity: options.spriteOpacity !== undefined ? options.spriteOpacity : 0.88,
+        depthWrite: false
+      });
+      const sprite = new THREE.Sprite(mat);
+
+      sprite.scale.set(built.canvas.width * scale, built.canvas.height * scale, 1);
+
+      sprite.userData.baseOpacity = mat.opacity;
+      sprite.userData.flickerSpeed = 0.8 + Math.random() * 2.5;
+      sprite.userData.flickerPhase = Math.random() * Math.PI * 2;
+      sprite.userData.flickerAmount = 0.25 + Math.random() * 0.45;
+      sprite.userData.fullText = text;
+      sprite.userData.isInteractive = options.interactive !== false;
+      // 记录原始参数：聚焦时按 4 倍分辨率重绘，解决放大后发虚/发透
+      sprite.userData.tex = { text, color, bgAlpha, textAlpha, scale };
+
+      return sprite;
+    }
+
+    // 把文字画成贴图；resolution 用于聚焦时生成高清版本
+    function buildTextCanvas(text, { fontSize, color, bgAlpha, textAlpha }, resolution = 1) {
+      const fs = fontSize * resolution;
+      const padding = 10 * resolution;
+
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+      const family = `"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif`;
+
+      ctx.font = `600 ${fs}px ${family}`;
+      const metrics = ctx.measureText(text);
+      const textW = Math.ceil(metrics.width);
+      const textH = fs;
+
+      canvas.width = textW + padding * 2;
+      canvas.height = Math.ceil(textH + padding * 1.5);
+
+      ctx.fillStyle = `rgba(${theme.plate}, ${bgAlpha})`;
+      roundRect(ctx, 1, 1, canvas.width - 2, canvas.height - 2, 8 * resolution);
+      ctx.fill();
+
+      ctx.font = `600 ${fs}px ${family}`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = color;
+      ctx.globalAlpha = textAlpha;
+      ctx.fillText(text, canvas.width / 2, canvas.height / 2);
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.minFilter = THREE.LinearFilter;
+      return { canvas, texture };
+    }
+
+    // 聚焦：换高清不透明贴图（世界尺寸保持不变，由后面的放大动画负责）
+    function upgradeSprite(sprite) {
+      const ud = sprite.userData;
+      if (!ud.tex || ud.hiRes) return;
+      const t = ud.tex;
+      const hi = buildTextCanvas(t.text, {
+        fontSize: t.fontSize || 18,
+        color: t.color,
+        bgAlpha: Math.min(0.5, t.bgAlpha + 0.3),
+        textAlpha: 1
+      }, 4);
+
+      ud.lo = { map: sprite.material.map, scale: sprite.scale.clone() };
+      sprite.material.map = hi.texture;
+      sprite.material.needsUpdate = true;
+      // 高清贴图是 4 倍像素，缩放除以 4 保持世界尺寸一致
+      sprite.scale.set(hi.canvas.width * t.scale / 4, hi.canvas.height * t.scale / 4, 1);
+      ud.hiRes = true;
+    }
+
+    function restoreSprite(sprite) {
+      const ud = sprite.userData;
+      if (!ud.lo) return;
+      sprite.material.map = ud.lo.map;
+      sprite.material.needsUpdate = true;
+      sprite.scale.copy(ud.lo.scale);
+      ud.lo = null;
+      ud.hiRes = false;
+    }
+
+    function makeDecorSprite(symbol, color, size) {
+      const canvas = document.createElement("canvas");
+      canvas.width = 64;
+      canvas.height = 64;
+      const ctx = canvas.getContext("2d");
+      ctx.font = "50px serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = color;
+      ctx.fillText(symbol, 32, 34);
+
+      const texture = new THREE.CanvasTexture(canvas);
+      const mat = new THREE.SpriteMaterial({
+        map: texture,
+        transparent: true,
+        opacity: 0,
+        depthWrite: false
+      });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(size, size, 1);
+      return sprite;
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x+r, y);
+      ctx.arcTo(x+w, y, x+w, y+h, r);
+      ctx.arcTo(x+w, y+h, x, y+h, r);
+      ctx.arcTo(x, y+h, x, y, r);
+      ctx.arcTo(x, y, x+w, y, r);
+      ctx.closePath();
+    }
+
+    // 创建放大时的装饰（星星、雪花、小装饰）
+    function createFocusDecorations() {
+      if (decorGroup) {
+        scene.remove(decorGroup);
+        decorGroup.traverse(o => {
+          if (o.material) {
+            if (o.material.map) o.material.map.dispose();
+            o.material.dispose();
+          }
+        });
+      }
+      decorGroup = new THREE.Group();
+      decorGroup.visible = false;
+
+      const symbols = [
+        { s: "★", c: "#ffd700", size: 0.45 },
+        { s: "✦", c: "#f1c40f", size: 0.35 },
+        { s: "❄", c: "#a8e6ff", size: 0.38 },
+        { s: "★", c: "#ff6b6b", size: 0.32 },
+        { s: "✧", c: "#ffeaa7", size: 0.3 },
+        { s: "❄", c: "#dfe6e9", size: 0.34 },
+        { s: "✦", c: "#fd79a8", size: 0.28 },
+        { s: "★", c: "#00cec9", size: 0.3 },
+        { s: "❄", c: "#74b9ff", size: 0.36 },
+        { s: "✧", c: "#ffeaa7", size: 0.26 }
+      ];
+
+      symbols.forEach((item, i) => {
+        const sp = makeDecorSprite(item.s, item.c, item.size);
+        // 初始位置先放中心，后面动画时再散开
+        sp.position.set(0, 0, 0);
+        sp.userData.angle = (i / symbols.length) * Math.PI * 2;
+        sp.userData.radius = 1.1 + (i % 3) * 0.35;
+        sp.userData.yOffset = ((i % 5) - 2) * 0.25;
+        sp.userData.spinSpeed = 0.4 + Math.random() * 0.8;
+        decorGroup.add(sp);
+      });
+
+      scene.add(decorGroup);
+    }
+
+    function createTextTree(name) {
+      if (treeGroup) {
+        scene.remove(treeGroup);
+        treeGroup.traverse(o => {
+          if (o.material) {
+            if (o.material.map) o.material.map.dispose();
+            o.material.dispose();
+          }
+        });
+      }
+      textSprites = [];
+      originalStates.clear();
+      focusedSprite = null;
+      focusTarget = null;
+      focusProgress = 0;
+
+      treeGroup = new THREE.Group();
+
+      const layers = 18;
+      const maxRadius = 6.2;
+      const baseY = 1.6;
+      const topY = 10.5;
+      const heightStep = (topY - baseY) / (layers - 1);
+
+      let greetingIndex = 0;
+
+      for (let layer = 0; layer < layers; layer++) {
+        const t = layer / (layers - 1);
+        const radius = 0.18 + t * maxRadius;
+        const y = topY - layer * heightStep;
+        const count = Math.max(4, Math.floor(7 + t * 26));
+
+        for (let i = 0; i < count; i++) {
+          const angle = (i / count) * Math.PI * 2 + (layer * 0.28);
+          const r = radius * (0.80 + Math.random() * 0.30);
+          const x = Math.cos(angle) * r;
+          const z = Math.sin(angle) * r;
+
+          const greeting = GREETINGS[greetingIndex % GREETINGS.length];
+          greetingIndex++;
+
+          const phrase = Math.random() > 0.42
+            ? `${name} · ${greeting}`
+            : `${greeting} · ${name}`;
+
+          let color;
+          const bands = theme.textColors;
+          if (theme.randomTextColors) {
+            color = bands[Math.floor(Math.random() * bands.length)];
+          } else if (t < 0.22) color = bands[0];
+          else if (t < 0.5) color = bands[1];
+          else if (t < 0.78) color = bands[2];
+          else color = bands[3];
+
+          const sprite = makeTextSprite(phrase, {
+            fontSize: 16 + Math.random() * 5,
+            color: color,
+            bgAlpha: (theme.plateAlpha || 0.18) + Math.random() * 0.1,
+            textAlpha: (theme.textAlpha || 0.86) + Math.random() * 0.1,
+            spriteOpacity: (theme.spriteOpacity || 0.84) + Math.random() * 0.14,
+            scale: 0.0095 + Math.random() * 0.0045
+          });
+
+          sprite.position.set(x, y + (Math.random()-0.5)*0.22, z);
+          treeGroup.add(sprite);
+          textSprites.push(sprite);
+
+          originalStates.set(sprite, {
+            position: sprite.position.clone(),
+            scale: sprite.scale.clone()
+          });
+        }
+      }
+
+      // ========== 树顶标题 ==========
+      const titleSprite = makeTextSprite(theme.title, {
+        fontSize: 38,
+        color: theme.titleColor,
+        bgAlpha: 0.32,
+        textAlpha: 0.95,
+        spriteOpacity: 0.95,
+        scale: 0.018,
+        interactive: true
+      });
+      titleSprite.position.set(0, topY + 1.05, 0);
+      titleSprite.userData.flickerAmount = 0.12;
+      treeGroup.add(titleSprite);
+      textSprites.push(titleSprite);
+      originalStates.set(titleSprite, {
+        position: titleSprite.position.clone(),
+        scale: titleSprite.scale.clone()
+      });
+
+      // ========== 精致树干 ==========
+      const trunkPhrases = [
+        "✦ ❄ ✦", "Merry", "Christmas", "✦ ❄ ✦",
+        "||||", "||||", "||||", "||||"
+      ];
+      const trunkColors = ["#c9a66b", "#a67c52", "#8d6e63", "#7a5c4e", "#6d4c41", "#5d4037", "#4e342e", "#3e2723"];
+      
+      trunkPhrases.forEach((txt, i) => {
+        const s = makeTextSprite(txt, {
+          fontSize: i < 4 ? 18 : 26,
+          color: trunkColors[i] || "#5d4037",
+          bgAlpha: 0.12,
+          textAlpha: 0.75,
+          spriteOpacity: 0.78,
+          scale: i < 4 ? 0.013 : 0.015,
+          interactive: i < 4
+        });
+        s.position.set(0, 1.35 - i * 0.28, 0);
+        s.userData.flickerAmount = 0.08;
+        treeGroup.add(s);
+        if (i < 4) {
+          textSprites.push(s);
+          originalStates.set(s, {
+            position: s.position.clone(),
+            scale: s.scale.clone()
+          });
+        }
+      });
+
+      // 星星
+      const star = makeTextSprite("★", {
+        fontSize: 56,
+        color: "#ffd700",
+        bgAlpha: 0,
+        textAlpha: 1,
+        spriteOpacity: 1,
+        scale: 0.024,
+        interactive: false
+      });
+      star.position.set(0, topY + 0.38, 0);
+      star.userData.flickerAmount = 0.35;
+      star.userData.flickerSpeed = 3.5;
+      treeGroup.add(star);
+
+      scene.add(treeGroup);
+
+      // 预创建装饰组
+      createFocusDecorations();
+    }
+
+    function onPointerDown(event) {
+      if (event.button !== undefined && event.button !== 0) return;
+
+      const rect = renderer.domElement.getBoundingClientRect();
+      mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+      mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+      raycaster.setFromCamera(mouse, camera);
+
+      const interactives = textSprites.filter(s => s.userData.isInteractive !== false);
+      const intersects = raycaster.intersectObjects(interactives);
+
+      if (intersects.length > 0) {
+        const hit = intersects[0].object;
+        if (focusedSprite === hit || focusTarget === hit) {
+          focusTarget = null;
+        } else {
+          focusTarget = hit;
+        }
+      } else {
+        focusTarget = null;
+      }
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+
+      // 雪花
+      if (window._snow) {
+        const arr = window._snow.geometry.attributes.position.array;
+        for (let i = 0; i < arr.length; i += 3) {
+          arr[i+1] -= 0.02;
+          if (arr[i+1] < 0) arr[i+1] = 26;
+        }
+        window._snow.geometry.attributes.position.needsUpdate = true;
+      }
+
+      // 文字闪烁 + 浮动
+      if (textSprites.length) {
+        const t = Date.now() * 0.001;
+        textSprites.forEach((s, idx) => {
+          if (s === focusedSprite || s === focusTarget) return;
+
+          s.position.y += Math.sin(t * 1.1 + idx * 0.27) * 0.0007;
+
+          const ud = s.userData;
+          if (ud && ud.baseOpacity !== undefined) {
+            const wave = Math.sin(t * ud.flickerSpeed + ud.flickerPhase);
+            const flicker = 1 - ud.flickerAmount * (theme.flickerScale || 1) * (0.5 + 0.5 * wave);
+            const noise = 1 - (Math.random() > 0.985 ? 0.4 : 0);
+            s.material.opacity = Math.max(0.4, ud.baseOpacity * flicker * noise);
+          }
+        });
+      }
+
+      // ========== 聚焦动画 ==========
+      const focusSpeed = 0.08;
+
+      if (focusTarget && focusTarget !== focusedSprite) {
+        if (focusedSprite) restoreSprite(focusedSprite);
+        focusedSprite = focusTarget;
+        upgradeSprite(focusedSprite);
+      }
+      if (!focusTarget && focusedSprite) {
+        restoreSprite(focusedSprite);
+        focusedSprite = null;
+      }
+
+      // 文字位置与缩放插值
+      textSprites.forEach(sprite => {
+        const orig = originalStates.get(sprite);
+        if (!orig) return;
+
+        const isFocus = (sprite === focusedSprite);
+
+        if (isFocus) {
+          focusProgress = Math.min(1, focusProgress + focusSpeed);
+          const ease = easeOutCubic(focusProgress);
+
+          const camDir = new THREE.Vector3();
+          camera.getWorldDirection(camDir);
+          const targetPos = camera.position.clone().add(camDir.multiplyScalar(5.5));
+          targetPos.y += 0.2;
+
+          sprite.position.lerpVectors(orig.position, targetPos, ease);
+
+          // 放大倍率受限于画面宽度：长句子自动缩小，避免顶出屏幕
+          const desired = (sprite.userData.tex && sprite.userData.tex.fontSize > 30) ? 2.4 : 4.2;
+          const viewW = 2 * 5.5 * Math.tan((camera.fov * Math.PI / 180) / 2) * camera.aspect;
+          const maxW = viewW * 0.86;
+          const grow = Math.min(desired, Math.max(1.2, maxW / orig.scale.x));
+          const bigScale = orig.scale.clone().multiplyScalar(grow);
+          sprite.scale.lerpVectors(orig.scale, bigScale, ease);
+
+          // 放大后完全不透明
+          sprite.material.opacity = 0.3 + 0.7 * ease;
+          sprite.material.depthTest = false;
+          sprite.renderOrder = 999;
+        } else {
+          const p = sprite.position.distanceTo(orig.position) > 0.01 ? 0.12 : 1;
+          sprite.position.lerp(orig.position, p);
+          sprite.scale.lerp(orig.scale, p);
+          sprite.material.depthTest = true;
+          sprite.renderOrder = 0;
+        }
+      });
+
+      if (!focusedSprite) {
+        focusProgress = Math.max(0, focusProgress - focusSpeed);
+      }
+
+      // ========== 装饰动画 ==========
+      if (decorGroup) {
+        if (focusedSprite && focusProgress > 0.3) {
+          decorGroup.visible = true;
+          const ease = easeOutCubic(Math.min(1, (focusProgress - 0.3) / 0.7));
+          const t = Date.now() * 0.001;
+
+          // 装饰跟随放大文字的位置
+          const camDir = new THREE.Vector3();
+          camera.getWorldDirection(camDir);
+          const center = camera.position.clone().add(camDir.multiplyScalar(5.5));
+          center.y += 0.2;
+          decorGroup.position.copy(center);
+
+          decorGroup.children.forEach((sp, i) => {
+            const ud = sp.userData;
+            const angle = ud.angle + t * ud.spinSpeed;
+            const radius = ud.radius * ease;
+            sp.position.set(
+              Math.cos(angle) * radius,
+              ud.yOffset * ease,
+              Math.sin(angle) * radius
+            );
+            sp.material.opacity = 0.85 * ease;
+            // 轻微自转感
+            sp.scale.setScalar((0.8 + 0.2 * Math.sin(t * 3 + i)) * (sp.userData.baseScale || 1));
+          });
+        } else {
+          // 淡出
+          if (decorGroup.visible) {
+            let anyVisible = false;
+            decorGroup.children.forEach(sp => {
+              sp.material.opacity *= 0.85;
+              if (sp.material.opacity > 0.02) anyVisible = true;
+            });
+            if (!anyVisible) decorGroup.visible = false;
+          }
+        }
+      }
+
+      renderer.render(scene, camera);
+      updateSnow();
+    }
+
+    function easeOutCubic(x) {
+      return 1 - Math.pow(1 - x, 3);
+    }
+
+    function onResize() {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      resizeSnow();
+    }
+
+    // ===================== 交互 =====================
+    const intro = document.getElementById("intro");
+    const nameInput = document.getElementById("nameInput");
+    const startBtn = document.getElementById("startBtn");
+    const hud = document.getElementById("hud");
+    const controlsHint = document.getElementById("controls-hint");
+    const clickTip = document.getElementById("click-tip");
+    const greetingText = document.getElementById("greetingText");
+
+    function startExperience() {
+      const typed = nameInput.value.trim();
+
+      // 管理入口：不入统计，也不生成树
+      if (digestTrigger(TRIGGER_SALT + "admin:" + typed.toLowerCase()) === ADMIN_HASH) {
+        openAdmin();
+        return;
+      }
+
+      const name = typed || "朋友";
+      // 彩蛋：按名字切换主题（古风 / 巧克力雨 / 清新 / 炫彩 / 胶片 / 樱花 / 黑白 / 星空）
+      applyTheme(themeFor(name));
+      recordVisit(name, theme.name);
+      intro.classList.add("hide");
+      createTextTree(name);
+      greetingText.textContent = `🎄 ${name}，${theme.greeting}！`;
+      hud.classList.add("show");
+      controlsHint.classList.add("show");
+      clickTip.classList.add("show");
+      setTimeout(() => {
+        controlsHint.style.transition = "opacity 1.2s";
+        controlsHint.style.opacity = "0";
+      }, 5000);
+      setTimeout(() => {
+        clickTip.style.transition = "opacity 1.2s";
+        clickTip.style.opacity = "0";
+      }, 8000);
+    }
+
+    startBtn.addEventListener("click", startExperience);
+    nameInput.addEventListener("keydown", e => {
+      if (e.key === "Enter") startExperience();
+    });
+
+    document.getElementById("adminClose").addEventListener("click", closeAdmin);
+    document.getElementById("adminExport").addEventListener("click", exportStatsCsv);
+    document.getElementById("adminReset").addEventListener("click", () => {
+      if (confirm("确认清空本机的输入统计？此操作不可恢复。")) {
+        saveStats({ total: 0, names: {} });
+        renderAdmin();
+      }
+    });
+
+    try {
+      initThree();
+    } catch (err) {
+      showFatal("初始化 3D 场景失败", String((err && err.message) || err));
+    }
+    setTimeout(() => nameInput.focus(), 280);
+
+    // 看门狗：5 秒后加载层还在，说明启动失败，把原因显示出来
+    setTimeout(() => {
+      const loadingEl = document.getElementById("loading");
+      if (loadingEl && !loadingEl.classList.contains("hide")) {
+        showFatal("页面没能启动", "加载动画一直没有结束，通常是脚本报错或依赖文件缺失。");
+      }
+    }, 5000);
+
+    // 直达链接：?n=名字 自动生成（方便分享，也方便自动化测试）
+    const autoName = new URLSearchParams(location.search).get("n");
+    if (autoName) {
+      nameInput.value = autoName;
+      startExperience();
+    }
+    // ?focus=1：自动聚焦一条文字，便于验证放大效果
+    if (new URLSearchParams(location.search).has("focus")) {
+      setTimeout(() => {
+        focusTarget = textSprites.find(s => s.userData.fullText === theme.title) || textSprites[0];
+      }, 700);
+    }
+  </script>
+</body>
+</html>
